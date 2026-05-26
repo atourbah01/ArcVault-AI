@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "source": "Email",
+    "message": "Hi, I tried logging in this morning and keep getting a 403 error. My account is arcvault.io/user/jsmith. This started after your update last Tuesday."
+  },
+  {
+    "id": 2,
+    "source": "WebForm",
+    "message": "We're evaluating ArcVault for our enterprise. Can you walk me through SSO setup with Okta?"
+  },
+  {
+    "id": 3,
+    "source": "SupportPortal",
+    "message": "For compliance reasons, we need to be able to bulk export audit logs for our auditors. Is this on your roadmap?"
+  },
+  {
+    "id": 4,
+    "source": "Email",
+    "message": "URGENT: Our dashboard has been unavailable since 2pm EST. Multiple teams can't access the system. This is affecting our entire operation."
+  },
+  {
+    "id": 5,
+    "source": "Email",
+    "message": "Our invoice #8821 shows $1240 but our contract agreement specifies $980/month. Can you correct this immediately?"
+  }
+]

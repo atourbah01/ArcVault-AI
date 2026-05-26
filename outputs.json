@@ -1,0 +1,88 @@
+[
+  {
+    "id": "REQ-1716727200000",
+    "category": "Bug Report",
+    "priority": "Medium",
+    "confidence_score": 0.97,
+    "extracted_entities": {
+      "core_issue": "User receives 403 login error after recent update.",
+      "identifiers": [
+        "403",
+        "arcvault.io/user/jsmith"
+      ],
+      "urgency": "Medium",
+      "summary": "Single-user authentication issue occurring after a recent update."
+    },
+    "routing_destination": "Engineering",
+    "escalation_flag": false
+  },
+  {
+    "id": "REQ-1716727215000",
+    "category": "Technical Question",
+    "priority": "Medium",
+    "confidence_score": 0.94,
+    "extracted_entities": {
+      "core_issue": "Customer wants SSO setup with Okta.",
+      "identifiers": [
+        "Okta",
+        "SSO"
+      ],
+      "urgency": "Low",
+      "summary": "Customer evaluating SSO integration using Okta."
+    },
+    "routing_destination": "IT/Security",
+    "escalation_flag": false
+  },
+  {
+    "id": "REQ-1716727230000",
+    "category": "Feature Request",
+    "priority": "Low",
+    "confidence_score": 0.98,
+    "extracted_entities": {
+      "core_issue": "Customer requests bulk export functionality for audit logs.",
+      "identifiers": [
+        "audit logs",
+        "bulk export"
+      ],
+      "urgency": "Low",
+      "summary": "Compliance-focused organization requests audit log bulk export feature."
+    },
+    "routing_destination": "Product",
+    "escalation_flag": false
+  },
+  {
+    "id": "REQ-1716727245000",
+    "category": "Incident/Outage",
+    "priority": "High",
+    "confidence_score": 0.99,
+    "extracted_entities": {
+      "core_issue": "Dashboard unavailable affecting multiple users.",
+      "identifiers": [
+        "2pm EST",
+        "dashboard"
+      ],
+      "urgency": "High",
+      "summary": "Potential outage affecting multiple users - immediate investigation required."
+    },
+    "routing_destination": "Engineering",
+    "escalation_flag": true
+  },
+  {
+    "id": "REQ-1716727260000",
+    "category": "Billing Issue",
+    "priority": "High",
+    "confidence_score": 0.99,
+    "extracted_entities": {
+      "core_issue": "Invoice amount differs from agreed contract price.",
+      "identifiers": [
+        "Invoice #8821",
+        "$1240",
+        "$980"
+      ],
+      "urgency": "Medium",
+      "summary": "Customer disputes invoice discrepancy - requires billing review."
+    },
+    "routing_destination": "Billing",
+    "escalation_flag": true
+  }
+]

@@ -1,0 +1,345 @@
+{
+  "name": "ArcVault Support Intake & Triage Workflow",
+  "description": "Production-grade support ticket intake, classification, enrichment, and routing",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "arcvault-intake",
+        "requestMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "webhookId": "{{WEBHOOK_ID}}",
+      "description": "Accepts support intake from email, web form, or support portal"
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{\n  json: {\n    id: `REQ-${Date.now()}`,\n    timestamp: new Date().toISOString(),\n    source: $json.source,\n    text: $json.message\n  }\n}]"
+      },
+      "id": "node-normalize-input",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [300, 300],
+      "description": "Normalize input from all channels to a consistent format"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "options": {},
+        "messages": {
+          "messageValues": [
+            {
+              "content": "You are an AI support triage classifier for ArcVault.\n\nClassify the incoming customer message.\n\nAllowed Categories:\n- Bug Report\n- Feature Request\n- Billing Issue\n- Technical Question\n- Incident/Outage\n\nPriority rules:\n\nHigh:\n- multiple users impacted\n- outage language\n- service unavailable\n- billing disputes involving money\n\nMedium:\n- individual bugs\n- authentication issues\n- technical setup questions\n\nLow:\n- feature requests\n- general inquiries\n\nReturn JSON only:\n\n{\n  \"category\": \"\",\n  \"priority\": \"\",\n  \"confidence_score\": 0.0\n}\n\nCustomer message:\n\n{{ $json.text }}",
+              "role": "user"
+            }
+          ]
+        }
+      },
+      "id": "node-classification-agent",
+      "name": "Classification Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [500, 200],
+      "credentials": {
+        "openAiApi": "{{GROQ_API_KEY}}"
+      },
+      "description": "LLM-based classification with category, priority, and confidence score"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "options": {},
+        "messages": {
+          "messageValues": [
+            {
+              "content": "You are an information extraction agent for support tickets.\n\nExtract:\n\n1. Core issue in one sentence\n2. Relevant identifiers:\n   - account IDs\n   - invoice numbers\n   - URLs\n   - error codes\n3. Urgency signal:\n   - High\n   - Medium\n   - Low\n4. Human readable summary\n\nReturn JSON only:\n\n{\n  \"core_issue\": \"\",\n  \"identifiers\": [],\n  \"urgency\": \"\",\n  \"summary\": \"\"\n}\n\nMessage:\n\n{{ $json.text }}",
+              "role": "user"
+            }
+          ]
+        }
+      },
+      "id": "node-enrichment-agent",
+      "name": "Enrichment Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [700, 200],
+      "credentials": {
+        "openAiApi": "{{GROQ_API_KEY}}"
+      },
+      "description": "Extract entities, identifiers, and enriched metadata"
+    },
+    {
+      "parameters": {
+        "functionCode": "const classification = JSON.parse($json.classification || '{}');\nconst enrichment = JSON.parse($json.enrichment || '{}');\n\nreturn [{\n  json: {\n    ...classification,\n    extracted_entities: enrichment\n  }\n}]"
+      },
+      "id": "node-merge-results",
+      "name": "Merge Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [900, 250],
+      "description": "Combine classification and enrichment results"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.category }}",
+              "value2": "Bug Report",
+              "operation": "equals"
+            },
+            {
+              "value1": "={{ $json.category }}",
+              "value2": "Incident/Outage",
+              "operation": "equals"
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "node-routing-engineering",
+      "name": "Routing - Engineering",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [1100, 100],
+      "description": "Route Bug Reports and Incidents to Engineering"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.category }}",
+              "value2": "Billing Issue",
+              "operation": "equals"
+            }
+          ]
+        }
+      },
+      "id": "node-routing-billing",
+      "name": "Routing - Billing",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [1100, 250],
+      "description": "Route Billing Issues to Billing team"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.category }}",
+              "value2": "Feature Request",
+              "operation": "equals"
+            }
+          ]
+        }
+      },
+      "id": "node-routing-product",
+      "name": "Routing - Product",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [1100, 400],
+      "description": "Route Feature Requests to Product team"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.category }}",
+              "value2": "Technical Question",
+              "operation": "equals"
+            }
+          ]
+        }
+      },
+      "id": "node-routing-it-security",
+      "name": "Routing - IT/Security",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [1100, 550],
+      "description": "Route Technical Questions to IT/Security"
+    },
+    {
+      "parameters": {
+        "functionCode": "const priority = $json.priority;\nconst urgency = $json.extracted_entities?.urgency || 'Low';\nconst confidence = $json.confidence_score || 0;\n\nconst escalate = priority === 'High' || urgency === 'High' || confidence < 0.70;\n\nreturn [{\n  json: {\n    ...$json,\n    escalation_flag: escalate\n  }\n}]"
+      },
+      "id": "node-escalation-check",
+      "name": "Escalation Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [1300, 300],
+      "description": "Determine if ticket requires escalation"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "append",
+        "sheetName": "ArcVault Triage",
+        "columns": {
+          "mapping": {
+            "id": "id",
+            "category": "category",
+            "priority": "priority",
+            "confidence_score": "confidence_score",
+            "routing_destination": "routing_destination",
+            "escalation_flag": "escalation_flag",
+            "summary": "extracted_entities.summary"
+          }
+        }
+      },
+      "id": "node-google-sheets",
+      "name": "Google Sheets Logger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [1500, 150],
+      "credentials": {
+        "googleSheetsOAuth2": "{{GOOGLE_SHEETS_API}}"
+      },
+      "description": "Log all triage decisions to Google Sheets"
+    },
+    {
+      "parameters": {
+        "url": "https://webhook.site/{{WEBHOOK_SITE_TOKEN}}",
+        "requestMethod": "POST",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}"
+      },
+      "id": "node-webhook-queue",
+      "name": "Webhook.site Queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [1500, 300],
+      "description": "Send to queue system for downstream processing"
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{\n  json: {\n    id: $json.id,\n    category: $json.category,\n    priority: $json.priority,\n    confidence_score: $json.confidence_score,\n    extracted_entities: {\n      core_issue: $json.extracted_entities?.core_issue || '',\n      identifiers: $json.extracted_entities?.identifiers || [],\n      urgency: $json.extracted_entities?.urgency || 'Medium'\n    },\n    routing_destination: $json.routing_destination || 'Manual Review',\n    escalation_flag: $json.escalation_flag || false,\n    summary: $json.extracted_entities?.summary || ''\n  }\n}]"
+      },
+      "id": "node-final-output",
+      "name": "Final Output Format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [1700, 300],
+      "description": "Format final output JSON"
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Classification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classification Agent": {
+      "main": [
+        [
+          {
+            "node": "Enrichment Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichment Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Results": {
+      "main": [
+        [
+          {
+            "node": "Escalation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalation Check": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets Logger",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Webhook.site Queue",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Final Output Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Logger": {
+      "main": [
+        [
+          {
+            "node": "Final Output Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook.site Queue": {
+      "main": [
+        [
+          {
+            "node": "Final Output Format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionData": {
+      "retention": "days",
+      "maxRetentionDays": 30
+    },
+    "errorHandler": {
+      "retryCount": 3,
+      "retryDelay": 5000
+    }
+  }
+}

@@ -1,0 +1,6 @@
+AI Engineer docs: 
+https://docs.google.com/spreadsheets/d/1PBMMevkOJARwlXnSId8W-IFkADZzIDkjDMY9f9GLIOY/edit?pli=1&gid=0#gid=0
+
+https://atourbahh.app.n8n.cloud/workflow/ZX4F4rB9ADlvMDyu (my second try in using n8n)
+
+https://console.cloud.google.com/auth/clients/403635694708-pleftr2rt3f40pd6h2ac7fdd3tfglqof.apps.googleusercontent.com?project=project-2-64e90 
